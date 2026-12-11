@@ -4,18 +4,12 @@
 [![Release v1.1.0](https://img.shields.io/github/v/release/yannabadie/facturx-france-2027?color=2563eb&label=Release)](https://github.com/yannabadie/facturx-france-2027/releases/latest)
 [![Python 3.8+ | Zero Dependency](https://img.shields.io/badge/Python-3.8%2B%20%7C%20Z%C3%A9ro%20d%C3%A9pendance-0f766e)](./facturx_validator_2027.py)
 [![Licence MIT](https://img.shields.io/badge/Licence-MIT-1e293b)](./LICENSE)
-[![Audit Facture en Ligne Gratuit](https://img.shields.io/badge/Testeur%20Web%20Gratuit-Audit%2030s%20(100%25%20Navigateur)-dc2626)](https://yannabadie.github.io/facturkit-2027/audit-facture-gratuit.html)
 
 **`facturx-france-2027`** est un **validateur Factur-X gratuit en Python** (fichier unique `facturx_validator_2027.py`, **zéro dépendance externe**, bibliothèque standard Python 3 uniquement) accompagné d'une **GitHub Action réutilisable** pour auditer localement ou en CI/CD :
 
 1. Les **factures hybrides PDF/A-3 Factur-X** (extraction native de `factur-x.xml` depuis `/EmbeddedFiles`, vérification `/AF` et métadonnées XMP `fx:ConformanceLevel`) ;
 2. Les **flux XML UN/CEFACT CrossIndustryInvoice (CII D16B)** selon les profils officiels **Factur-X 1.09.2 / ZUGFeRD 2.5.2 (août 2026) / norme européenne EN 16931** (`MINIMUM`, `BASIC WL`, `BASIC`, `EN 16931`, `EXTENDED`) ;
-3. Les **4 nouvelles mentions obligatoires facture 2026–2027** imposées en France par le Décret n° 2022-1299 et l'article 242 nonies A du CGI (SIREN client validé par Luhn, catégorie de l'opération, adresse de livraison distincte, option TVA sur les débits ou franchise art. 293 B).
-
-> **Pas de terminal sous la main ? Testez une facture en 30 secondes dans votre navigateur :**
-> - **[Audit Éclair Conformité Facture 2026–2027 (Testeur Web 100 % Gratuit & Local)](https://yannabadie.github.io/facturkit-2027/audit-facture-gratuit.html)** — aucune donnée envoyée sur un serveur.
-> - **Besoin d'un générateur Factur-X sans abonnement ?** Découvrez **[FacturKit 2027 & Studio Factur-X Local 2027](https://yannabadie.github.io/facturkit-2027/)** : création hors-ligne de devis et factures PDF/A-3 + XML Factur-X conformes EN 16931, carnet clients SIREN Luhn, inspecteur visuel et automatisations TPE en paiement unique (zéro abonnement mensuel).
-> - **Guides pratiques de la réforme** (micro-entreprise, franchise TVA 293 B, mentions obligatoires, erreurs BR-CO) : **[Guides FacturKit 2026–2027](https://yannabadie.github.io/facturkit-2027/#guides-2027)**.
+3. Les **4 nouvelles mentions obligatoires facture 2026–2027** imposées en France par le Décret n° 2022-1299 et l'article 242 nonies A du CGI (SIREN client validé par Luhn, catégorie de l'opération, adresse de livraison des biens si différente, option de paiement de la TVA d'après les débits lorsqu'elle est exercée), ainsi que la mention fiscale distincte de franchise en base (art. 293 B).
 
 ---
 
@@ -27,9 +21,8 @@
 4. [Utilisation comme module Python (`factur-x python`)](#4-utilisation-comme-module-python-factur-x-python)
 5. [Intégration CI/CD — GitHub Action réutilisable](#5-intégration-cicd--github-action-réutilisable)
 6. [Liste complète des 14 contrôles techniques, comptables et fiscaux](#6-liste-complète-des-14-contrôles-techniques-comptables-et-fiscaux)
-7. [Générateur Factur-X sans abonnement : aller plus loin avec FacturKit 2027](#7-générateur-factur-x-sans-abonnement--aller-plus-loin-avec-facturkit-2027)
-8. [FAQ — Factur-X, Python & Réforme 2026–2027](#8-faq--factur-x-python--réforme-20262027)
-9. [English Summary](#9-english-summary--factur-x-france-2027-python-validator--github-action)
+7. [FAQ — Factur-X, Python & Réforme 2026–2027](#7-faq--factur-x-python--réforme-20262027)
+8. [English Summary](#8-english-summary--factur-x-france-2027-python-validator--github-action)
 
 ---
 
@@ -59,8 +52,8 @@ Au-delà des mentions habituelles (numérotation chronologique continue, identit
 | :-: | :--- | :--- | :--- |
 | **1** | **Numéro SIREN du client professionnel** | 9 chiffres exactement, non nul, validé mathématiquement par l'**algorithme de Luhn** (attribut `schemeID="0002"` obligatoire en France). | `rsm:SupplyChainTradeTransaction / ram:ApplicableHeaderTradeAgreement / ram:BuyerTradeParty / ram:SpecifiedLegalOrganization / ram:ID[@schemeID="0002"]` |
 | **2** | **Catégorie (nature) de l'opération** | Distinction explicite entre : **`Livraison de biens`**, **`Prestation de services`** ou **`Opération mixte`** (biens et services). | `rsm:ExchangedDocument / ram:IncludedNote / ram:Content` (recommandé avec `ram:SubjectCode = REG` ou `AAI`) |
-| **3** | **Adresse de livraison des biens (si différente)** | Si le lieu de livraison diffère de l'adresse de facturation du client, bloc complet code postal, voie, ville et pays + date d'opération. | `ram:ApplicableHeaderTradeDelivery / ram:ShipToTradeParty / ram:PostalTradeAddress` + `ram:ActualDeliverySupplyChainEvent` |
-| **4** | **Option pour le paiement de la TVA d'après les débits** *(ou régime d'exonération)* | Code d'exigibilité explicite (`5` = TVA sur les débits, `72` = TVA sur les encaissements) ou code de franchise en base (`VATEX-FR-FRANCHISE` + mention *« TVA non applicable, art. 293 B du CGI »*). | `ram:ApplicableHeaderTradeSettlement / ram:ApplicableTradeTax / ram:DueDateTypeCode` (`5` ou `72`) ou `ram:ExemptionReasonCode` (`VATEX-FR-FRANCHISE`) |
+| **3** | **Adresse de livraison des biens (si différente)** | Si le lieu de livraison des biens diffère de l'adresse de facturation du client, bloc complet code postal, voie, ville et pays + date d'opération. | `ram:ApplicableHeaderTradeDelivery / ram:ShipToTradeParty / ram:PostalTradeAddress` + `ram:ActualDeliverySupplyChainEvent` |
+| **4** | **Option pour le paiement de la TVA d'après les débits** *(lorsqu'elle est exercée)* | Code d'exigibilité explicite (`5` = TVA sur les débits si exercée, `72` = TVA sur les encaissements) ; la franchise en base (`VATEX-FR-FRANCHISE` + mention *« TVA non applicable, art. 293 B du CGI »*) fait l'objet d'un contrôle fiscal distinct. | `ram:ApplicableHeaderTradeSettlement / ram:ApplicableTradeTax / ram:DueDateTypeCode` (`5` ou `72`) ou `ram:ExemptionReasonCode` (`VATEX-FR-FRANCHISE`) |
 
 ---
 
@@ -206,31 +199,17 @@ jobs:
 | `totals_math` | Comptabilité | Arithmétique `Decimal` stricte : `Somme lignes = LineTotalAmount`, `Base HT + TVA = TTC`, `Net à payer`. |
 | `mention_2027_buyer_siren` | France 2027 | **[Mention 1/4]** Présence et validité Luhn du SIREN client B2B (`schemeID="0002"`). |
 | `mention_2027_operation_category` | France 2027 | **[Mention 2/4]** Qualification explicite *Prestation de services*, *Livraison de biens* ou *Opération mixte*. |
-| `mention_2027_delivery_address` | France 2027 | **[Mention 3/4]** Intégrité `ShipToTradeParty` si adresse distincte + date d'opération (`ActualDeliverySupplyChainEvent`). |
-| `mention_2027_vat_regime` | France 2027 | **[Mention 4/4]** Cohérence `DueDateTypeCode` (`5` débits / `72` encaissements) ou `VATEX-FR-FRANCHISE` (art. 293 B). |
+| `mention_2027_delivery_address` | France 2027 | **[Mention 3/4]** Intégrité `ShipToTradeParty` si adresse de livraison des biens distincte + date d'opération (`ActualDeliverySupplyChainEvent`). |
+| `mention_2027_vat_regime` | France 2027 | **[Mention 4/4 & TVA]** Option TVA d'après les débits (`DueDateTypeCode=5`) si exercée / encaissements (`72`) et mention fiscale distincte `VATEX-FR-FRANCHISE` (art. 293 B). |
 | `b2b_penalties_40eur` | Code de commerce | Pénalités de retard et indemnité forfaitaire de recouvrement de `40 €` (art. L441-10 et D441-5 C. com.). |
 | `iban_mod97` | Anti-fraude | Vérification ISO 13616 Modulo-97 de l'IBAN bénéficiaire lorsqu'il figure dans le XML. |
 
 ---
 
-## 7. Générateur Factur-X sans abonnement : aller plus loin avec FacturKit 2027
-
-Ce dépôt open-source MIT couvre l'**audit et la vérification** de vos flux Factur-X.
-Si vous cherchez un **générateur Factur-X sans abonnement** prêt à l'emploi pour **créer vos devis et factures PDF/A-3 + XML conformes** sans payer 20 à 35 €/mois de SaaS ni exposer votre chiffre d'affaires dans le cloud :
-
-| Outil / Édition | Usage principal | Modèle & Confidentialité | Lien d'accès |
-| :--- | :--- | :--- | :--- |
-| **Audit Éclair Facture 2026–2027** | Tester gratuitement la conformité d'une facture existante en 30 secondes dans le navigateur | **Gratuit (0 €)** — 100 % local | **[Lancer le testeur gratuit](https://yannabadie.github.io/facturkit-2027/audit-facture-gratuit.html)** |
-| **Pack Pilotage Micro & TPE 2027** *(Aperçu PDF gratuit joint dans [Releases](https://github.com/yannabadie/facturx-france-2027/releases/latest))* | Tableur complet `.xlsx` (livre des recettes, seuils franchise TVA 2026–2027, simulateur URSSAF/IR) + checklists + modèles | **19 € paiement unique** (zéro abonnement) | **[Voir le Pack Pilotage](https://yannabadie.github.io/facturkit-2027/)** |
-| **Studio Factur-X Local 2027** *(Le générateur Factur-X sans abonnement)* | Application web monopage **100 % hors-ligne** + CLI lot JSON/CSV : génère de vraies factures **PDF/A-3 hybrides embarquant `factur-x.xml`**, carnet clients SIREN Luhn, devis & factures, inspecteur visuel | **49 € paiement unique** (100 % local & confidentiel RGPD) | **[Découvrir Studio Factur-X Local](https://yannabadie.github.io/facturkit-2027/)** |
-| **Suite Opérations & Automatisation TPE 2027 (Édition Pro)** | Inclut les 2 outils ci-dessus + **3 workflows n8n / Make** prêts à importer (tri factures reçues, relances impayés, pré-comptabilité) + Kit Registre IA (EU AI Act PME) | **119 € paiement unique** | **[Voir la Suite Complète](https://yannabadie.github.io/facturkit-2027/)** |
-
----
-
-## 8. FAQ — Factur-X, Python & Réforme 2026–2027
+## 7. FAQ — Factur-X, Python & Réforme 2026–2027
 
 ### Un PDF classique généré sur Word, Excel ou Canva est-il une facture Factur-X valide ?
-**Non.** Un PDF bureautique standard ne contient qu'une couche graphique. Une facture **Factur-X** est un fichier **PDF/A-3 hybride** qui embarque en pièce jointe interne (`/EmbeddedFiles` + `/AF`) un fichier XML normalisé `factur-x.xml` structuré selon la norme **UN/CEFACT CrossIndustryInvoice (EN 16931)**. Vous pouvez le vérifier immédiatement avec `python3 facturx_validator_2027.py ma_facture.pdf` ou sur le [testeur gratuit en ligne](https://yannabadie.github.io/facturkit-2027/audit-facture-gratuit.html).
+**Non.** Un PDF bureautique standard ne contient qu'une couche graphique. Une facture **Factur-X** est un fichier **PDF/A-3 hybride** qui embarque en pièce jointe interne (`/EmbeddedFiles` + `/AF`) un fichier XML normalisé `factur-x.xml` structuré selon la norme **UN/CEFACT CrossIndustryInvoice (EN 16931)**. Vous pouvez le vérifier immédiatement avec `python3 facturx_validator_2027.py ma_facture.pdf`.
 
 ### Les micro-entrepreneurs (auto-entrepreneurs) en franchise de TVA (art. 293 B) sont-ils concernés ?
 **Oui, intégralement.** Le fait d'être non redevable de la TVA (franchise en base, article 293 B du CGI) ne dispense ni de l'**obligation de réception en vigueur depuis le 1er septembre 2026**, ni de l'**obligation d'émission au 1er septembre 2027** pour vos clients professionnels (B2B), ni de l'*e-reporting* pour vos clients particuliers (B2C). Dans le XML Factur-X, la franchise en base se traduit par `CategoryCode = E`, `RateApplicablePercent = 0.00` et `ExemptionReasonCode = VATEX-FR-FRANCHISE`.
@@ -242,7 +221,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 test_validator.py -v
 
 ---
 
-## 9. English Summary — Factur-X France 2027 Python Validator & GitHub Action
+## 8. English Summary — Factur-X France 2027 Python Validator & GitHub Action
 
 **`facturx-france-2027`** is a lightweight, **zero-dependency Python 3 CLI & library** (MIT License) plus a **reusable GitHub Action** designed to validate hybrid **Factur-X 1.09.2 PDF/A-3 invoices** (compatible with ZUGFeRD 2.5.2 / EN 16931 UN/CEFACT CII) and audit compliance with the **French 2026–2027 mandatory e-invoicing reform** (mandatory reception live since **September 1, 2026**; SME/micro-enterprise emission on **September 1, 2027**; LFI 2026 art. 123 penalties: **50 €/invoice** & **500 €/e-reporting transmission**):
 
@@ -251,12 +230,11 @@ PYTHONDONTWRITEBYTECODE=1 python3 test_validator.py -v
 - **Audits all 4 new French 2026–2027 mandatory invoice fields** (CGI art. 242 nonies A / Decree 2022-1299):
   1. Buyer 9-digit **SIREN** mathematical Luhn validation (`schemeID="0002"`), plus INSEE La Poste SIRET rule & French intra-EU VAT key calculation;
   2. Explicit **operation category** (*Prestation de services*, *Livraison de biens*, or *Opération mixte*);
-  3. Distinct **delivery address** (`ShipToTradeParty`) and actual supply date;
-  4. Explicit **VAT exigibility / exemption** (`DueDateTypeCode` `5` debits / `72` cash basis, or `VATEX-FR-FRANCHISE` art. 293 B CGI).
-- **Need an offline, subscription-free Factur-X generator?** Try our [free browser-based invoice auditor](https://yannabadie.github.io/facturkit-2027/audit-facture-gratuit.html), read the **[English Compliance Cockpit overview](https://yannabadie.github.io/facturkit-2027/en.html)** (instant FR + EN bundle via [Gumroad Merchant of Record](https://yannabadi.gumroad.com/l/hfxuuz)), or explore the **[French Stripe Editions](https://yannabadie.github.io/facturkit-2027/)**.
+  3. Distinct **goods delivery address** (`ShipToTradeParty`, when different from buyer address) and actual supply date;
+  4. Explicit **VAT on debits option** when exercised (`DueDateTypeCode` `5` debits / `72` cash basis), plus separate check of VAT exemption (`VATEX-FR-FRANCHISE` art. 293 B CGI).
 
 ---
 
 ## Licence
 
-Distribué sous [Licence MIT](./LICENSE) — Copyright (c) 2026 **YGN — FacturKit** ([yannabadie.github.io/facturkit-2027](https://yannabadie.github.io/facturkit-2027/)).
+Distribué sous [Licence MIT](./LICENSE) — Copyright (c) 2026 **Yann Abadie** ([github.com/yannabadie/facturx-france-2027](https://github.com/yannabadie/facturx-france-2027)).

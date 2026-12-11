@@ -3,7 +3,7 @@
 Factur-X France 2026–2027 — Validateur CLI & Audit Réglementaire (EN 16931 CII / PDF-A3)
 ========================================================================================
 Outil Open-Source (Licence MIT) en Python 3 standard — ZÉRO dépendance externe.
-Édité par YGN — FacturKit : https://yannabadie.github.io/facturkit-2027/
+Édité par Yann Abadie : https://github.com/yannabadie/facturx-france-2027
 
 Contrôles effectués localement (100 % hors-ligne, confidentiel RGPD) :
   1. Conteneur hybride PDF/A-3 : extraction de `factur-x.xml` depuis `/EmbeddedFiles`,
@@ -47,9 +47,9 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 __version__ = "1.1.0"
-__author__ = "YGN — FacturKit"
-__url__ = "https://yannabadie.github.io/facturkit-2027/"
-__audit_url__ = "https://yannabadie.github.io/facturkit-2027/audit-facture-gratuit.html"
+__author__ = "Yann Abadie"
+__url__ = "https://github.com/yannabadie/facturx-france-2027"
+__audit_url__ = "https://github.com/yannabadie/facturx-france-2027"
 
 # ---------------------------------------------------------------------------
 # Constantes UN/CEFACT CII D16B & Factur-X 1.09.2 / ZUGFeRD 2.5.2 (EN 16931)
@@ -1001,7 +1001,7 @@ def _emit_github_ci_integration(results: Sequence[Dict[str, Any]]) -> None:
         lines.extend([
             "",
             f"> Propulsé par [facturx-france-2027](https://github.com/yannabadie/facturx-france-2027) — "
-            f"[Testeur en ligne gratuit]({__audit_url__}) · [Suite FacturKit 2027]({__url__})",
+            f"Validateur Factur-X Python 3 sans dépendance externe ([MIT]({__url__}))",
             "",
         ])
         try:
